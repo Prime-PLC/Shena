@@ -59,7 +59,8 @@ $assertContains($paymentStatusService, "'defaulted'", 'Payment service should ca
 $assertContains($paymentStatusService, 'missed_months', 'Payment service should calculate missed months.');
 $assertContains($paymentStatusService, 'balance_due', 'Payment service should calculate payment balance.');
 $assertContains($paymentStatusService, "WHERE m.status = 'active'", 'Payment breakdown should only count active payable members.');
-$assertContains($paymentStatusService, 'COALESCE(m.monthly_contribution, 0) > 0', 'Payment breakdown should exclude non-payable zero-contribution records.');
+$assertNotContains($paymentStatusService, 'COALESCE(m.monthly_contribution, 0) > 0', 'Payment breakdown must calculate the live account amount instead of filtering by the stored member amount.');
+$assertContains($paymentStatusService, "(float)($snapshot['monthly_contribution'] ?? 0) <= 0", 'Payment breakdown should exclude accounts only after the live payable amount is calculated.');
 
 $assertContains($paymentModel, 'PaymentStatusService', 'Payment confirmation should refresh shared payment status data.');
 $assertContains($paymentController, 'refreshMemberPaymentStatus', 'Payment verification/reconciliation should refresh member payment grouping.');
