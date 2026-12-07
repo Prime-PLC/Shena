@@ -49,6 +49,7 @@ $assertContains($view, 'selectQuickSmsMember', 'quick SMS should select a member
 $assertContains($view, 'data-sms-tab="quick"', 'SMS page should expose a Quick SMS tracking tab.');
 $assertContains($view, 'smsComposerLivePreview', 'Campaign composer should provide an inline live message preview.');
 $assertContains($view, 'updateSmsComposerPreview', 'Campaign composer should refresh the inline preview and character count as staff type.');
+$assertContains($view, 'Contribution is the full monthly amount. Balance is the amount still outstanding', 'Payment SMS tags should distinguish the monthly contribution from the outstanding balance.');
 $assertContains($view, 'deleteCampaign(', 'SMS campaigns should expose a delete action with confirmation.');
 $assertContains($view, 'deleteQueueItem(', 'quick SMS queue entries should expose delete action with confirmation.');
 $assertNotContains($view, 'HostPinnacle', 'SMS campaign UI should not expose provider branding.');
