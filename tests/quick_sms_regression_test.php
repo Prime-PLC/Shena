@@ -47,6 +47,8 @@ $assertContains($view, '/admin/api/members?search=', 'quick SMS member lookup sh
 $assertContains($view, 'quick-sms-results', 'quick SMS search should show live result cards while typing.');
 $assertContains($view, 'selectQuickSmsMember', 'quick SMS should select a member from visible live results.');
 $assertContains($view, 'data-sms-tab="quick"', 'SMS page should expose a Quick SMS tracking tab.');
+$assertContains($view, 'smsComposerLivePreview', 'Campaign composer should provide an inline live message preview.');
+$assertContains($view, 'updateSmsComposerPreview', 'Campaign composer should refresh the inline preview and character count as staff type.');
 $assertContains($view, 'deleteCampaign(', 'SMS campaigns should expose a delete action with confirmation.');
 $assertContains($view, 'deleteQueueItem(', 'quick SMS queue entries should expose delete action with confirmation.');
 $assertNotContains($view, 'HostPinnacle', 'SMS campaign UI should not expose provider branding.');
