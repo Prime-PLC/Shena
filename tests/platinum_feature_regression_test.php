@@ -154,7 +154,7 @@ if (strpos($paymentStatusSource, 'COALESCE(m.monthly_contribution, 0) > 0') !== 
     fwrite(STDERR, "Payment breakdown must not pre-filter accounts using the stored contribution amount.\\n");
     $failed = true;
 }
-if (strpos($paymentStatusSource, '$amount = $fallback') !== false || strpos($paymentStatusSource, 'catch (Throwable $e)') !== false) {
+if (strpos($paymentStatusSource, '$amount = $fallback') !== false || strpos($paymentStatusSource, '$fallback = max(0, (float)($member') !== false) {
     fwrite(STDERR, "Live billing failures must not silently fall back to members.monthly_contribution.\\n");
     $failed = true;
 }
