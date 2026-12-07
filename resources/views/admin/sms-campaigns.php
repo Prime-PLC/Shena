@@ -32,7 +32,6 @@ $editCampaignToOpenJson = $editCampaignToOpen ? json_encode([
 ?>
 <?php include_once __DIR__ . '/../layouts/admin-header.php'; ?>
 
-<p><a class="btn btn-outline-primary" href="/sms-review">Review action SMS drafts</a></p>
 <style>
     .page-header {
         background: #7F3D9E;
@@ -657,13 +656,67 @@ $editCampaignToOpenJson = $editCampaignToOpen ? json_encode([
         .campaign-preview-layout { grid-template-columns: 1fr; }
         .filter-strip { grid-template-columns: 1fr; }
     }
+    /* Provider-inspired workspace polish: clear hierarchy, visible actions and responsive controls. */
+    .page-header {
+        background: linear-gradient(120deg, #40215f 0%, #7041a6 62%, #8055b6 100%);
+        border: 0;
+        border-radius: 16px;
+        padding: 26px 28px;
+        margin: 0 0 18px;
+        color: #fff;
+        box-shadow: 0 12px 28px rgba(64, 33, 95, .14);
+    }
+    .page-header h1 { font-family: inherit; font-size: clamp(1.45rem, 2.5vw, 2rem); letter-spacing: -.035em; }
+    .page-header p { max-width: 680px; line-height: 1.55; }
+    .page-header .modern-btn { min-height: 42px; border-radius: 9px; padding: 10px 14px; }
+    .page-header .modern-btn.secondary { background: rgba(255,255,255,.13); color: #fff; border: 1px solid rgba(255,255,255,.22); }
+    .page-header .modern-btn.secondary:hover { background: rgba(255,255,255,.22); }
+    .page-header .modern-btn.primary { background: #fff; color: #57317e; }
+    .page-header .modern-btn.primary:hover { background: #f4eff9; color: #40215f; }
+    .page-header .modern-btn.success { background: #13a56b; color: #fff; }
+    .sms-workspace-top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin: 0 0 14px; }
+    .sms-workspace-top a { text-decoration:none; }
+    .sms-workspace-guide { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:0 0 20px; }
+    .sms-guide-item { display:flex; align-items:flex-start; gap:11px; padding:14px 15px; border:1px solid #e8e4ee; border-radius:12px; background:#fff; }
+    .sms-guide-number { width:28px; height:28px; flex:0 0 28px; border-radius:9px; display:grid; place-items:center; background:#f2ebf8; color:#7041a6; font-weight:800; font-size:.8rem; }
+    .sms-guide-item strong { display:block; color:#253044; font-size:.84rem; margin-bottom:3px; }
+    .sms-guide-item span { display:block; color:#667085; font-size:.76rem; line-height:1.4; }
+    .stat-card,.modern-card { border-radius:14px; border-color:#e7e9ef; box-shadow:0 5px 18px rgba(16,24,40,.035); }
+    .stat-card { padding:18px; }
+    .stat-card:hover { transform:translateY(-1px); box-shadow:0 8px 22px rgba(16,24,40,.07); }
+    .stat-value { font-size:1.8rem; letter-spacing:-.035em; }
+    .stat-label { font-size:.72rem; letter-spacing:.06em; }
+    .modern-card { padding:20px; }
+    .sms-tabs { gap:7px; border:0; padding:5px; background:#f6f4f8; border-radius:11px; width:max-content; max-width:100%; }
+    .sms-tab { border:0; border-radius:8px; padding:10px 15px; min-height:40px; }
+    .sms-tab.active { background:#7041a6; color:#fff; border:0; box-shadow:0 2px 7px rgba(64,33,95,.18); }
+    .modern-table { min-width:780px; }
+    .modern-table th { background:#faf9fc; font-size:.72rem; letter-spacing:.06em; color:#667085; border-bottom:1px solid #e8eaf0; }
+    .modern-table td { font-size:.85rem; }
+    .modern-table tbody tr:hover { background:#fbf9fd; }
+    .status-badge { text-transform:none; letter-spacing:0; padding:6px 10px; }
+    .action-btn { width:36px; height:36px; border:1px solid #ece8f1; background:#fff; }
+    .action-btn:hover { background:#f5effa; }
+    .campaign-composer { border-radius:15px; border-color:#e7e9ef; box-shadow:0 8px 24px rgba(16,24,40,.06); }
+    .campaign-composer-header { background:linear-gradient(120deg,#40215f,#7041a6); }
+    .modern-modal { backdrop-filter:blur(3px); }
+    .modal-content-modern { border:1px solid #e8e4ee; box-shadow:0 24px 70px rgba(16,24,40,.22); }
+    .modal-header-modern { background:linear-gradient(120deg,#40215f,#7041a6); }
+    .form-control { min-height:43px; border-color:#dfe3eb; }
+    .form-control:focus { border-color:#8a64b5; box-shadow:0 0 0 3px rgba(112,65,166,.12); }
+    .modern-btn { min-height:42px; border-radius:9px; }
+    .filter-strip { grid-template-columns:minmax(200px,1.4fr) repeat(3,minmax(130px,1fr)) auto; }
+    @media(max-width:900px){ .sms-workspace-guide{grid-template-columns:1fr;} .filter-strip{grid-template-columns:1fr 1fr;} }
+    @media(max-width:640px){ .page-header{padding:20px;} .page-header > div{align-items:flex-start!important;} .page-header > div > div:last-child{width:100%;} .page-header .modern-btn{flex:1;} .modern-card{padding:14px;} .sms-tabs{width:100%;} .sms-tab{flex:1;} .filter-strip{grid-template-columns:1fr;} }
+
 </style>
 
+<div class="sms-workspace-top"><span class="small text-muted">Messaging workspace · Campaigns, quick messages and delivery monitoring</span><a class="btn btn-sm btn-outline-primary" href="/sms-review"><i class="fas fa-inbox"></i> Review action SMS drafts</a></div>
 <div class="page-header">
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
         <div>
-            <h1><i class="fas fa-sms"></i> SMS Campaigns</h1>
-            <p>Create and manage bulk SMS campaigns for members</p>
+            <h1><i class="fas fa-sms"></i> SMS workspace</h1>
+            <p>Create targeted campaigns, send one-off messages and monitor delivery outcomes. Choose the workflow below to get started.</p>
         </div>
         <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
             <button class="modern-btn primary" onclick="openCreateCampaignForm()">
@@ -683,6 +736,13 @@ $editCampaignToOpenJson = $editCampaignToOpen ? json_encode([
             </a>
         </div>
     </div>
+</div>
+
+<!-- Clear workflow guidance for staff -->
+<div class="sms-workspace-guide" aria-label="Messaging workflow">
+    <div class="sms-guide-item"><b class="sms-guide-number">1</b><div><strong>Campaigns</strong><span>Send planned updates to a selected member audience.</span></div></div>
+    <div class="sms-guide-item"><b class="sms-guide-number">2</b><div><strong>Quick SMS</strong><span>Send and track a one-off message to an individual recipient.</span></div></div>
+    <div class="sms-guide-item"><b class="sms-guide-number">3</b><div><strong>Review action drafts</strong><span>Edit and explicitly approve system-generated messages before sending.</span></div></div>
 </div>
 
 <!-- Statistics -->
