@@ -1417,7 +1417,11 @@ function populateSmsTagPicker(pickerId, helpId, audience) {
     if (!picker) return;
 
     const group = smsAudienceTagGroup(audience);
-    const labels = { member: 'Member tags', payment: 'Payment tags', agent: 'Agent tags' };
+    const helpText = {
+        member: 'Personalise the message with member details.',
+        payment: 'Contribution is the full monthly amount. Balance is the amount still outstanding; use Balance for partial-payment or arrears reminders.',
+        agent: 'Personalise the message with agent details.'
+    };
     picker.innerHTML = '<option value="">Insert tag...</option>';
     smsTagGroups[group].forEach(([value, label]) => {
         const option = document.createElement('option');
@@ -1425,7 +1429,7 @@ function populateSmsTagPicker(pickerId, helpId, audience) {
         option.textContent = `${label} ${value}`;
         picker.appendChild(option);
     });
-    if (help) help.textContent = labels[group] + ' shown for this audience.';
+    if (help) help.textContent = helpText[group];
 }
 
 function updateSmsTagPicker() {
