@@ -1322,6 +1322,7 @@ function resetCreateCampaignForm() {
     const form = document.getElementById('createCampaignForm');
     form?.reset();
     document.getElementById('char-counter').textContent = '0';
+    document.getElementById('sms-message')?.dispatchEvent(new Event('input'));
     document.getElementById('schedule-type')?.dispatchEvent(new Event('change'));
     document.getElementById('target-audience')?.dispatchEvent(new Event('change'));
     document.getElementById('campaign-title')?.focus();
