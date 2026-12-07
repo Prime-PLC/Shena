@@ -32,7 +32,6 @@ $editCampaignToOpenJson = $editCampaignToOpen ? json_encode([
 ?>
 <?php include_once __DIR__ . '/../layouts/admin-header.php'; ?>
 
-<p><a class="btn btn-outline-primary" href="/sms-review">Review action SMS drafts</a></p>
 <style>
     .page-header {
         background: #7F3D9E;
@@ -657,13 +656,90 @@ $editCampaignToOpenJson = $editCampaignToOpen ? json_encode([
         .campaign-preview-layout { grid-template-columns: 1fr; }
         .filter-strip { grid-template-columns: 1fr; }
     }
+    .sms-composer-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:stretch}
+    .sms-composer-panel{min-width:0;padding:18px;border:1px solid #e9e5ef;border-radius:13px;background:#fff}
+    .sms-composer-step{display:flex;align-items:center;gap:11px;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid #eeeaf3}
+    .sms-composer-step>span{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:10px;background:#f1eaf8;color:#7041a6;font-weight:850;font-size:.78rem}
+    .sms-composer-step strong{display:block;color:#253044;font-size:.92rem}.sms-composer-step small{display:block;color:#667085;font-size:.76rem;margin-top:3px}
+    .sms-composer-panel .form-group{margin-bottom:16px}.sms-composer-panel .form-group label{font-size:.82rem;font-weight:750;color:#344054}
+    .sms-composer-panel .form-control{min-height:43px;border-color:#dfe3eb;border-radius:9px}
+    .sms-composer-panel .form-control:focus{border-color:#8a64b5;box-shadow:0 0 0 3px rgba(112,65,166,.12)}
+    .sms-field-help{display:block;color:#667085;font-size:.74rem;line-height:1.45;margin-top:6px}
+    .sms-custom-filters{background:#faf8fc;border:1px solid #e9e1f1;border-radius:11px;padding:14px;margin:0 0 16px}
+    .sms-custom-heading{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;font-size:.8rem;color:#57317e}.sms-custom-heading span{font-size:.72rem;color:#667085;font-weight:400}
+    .sms-custom-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.sms-custom-grid .form-group{margin-bottom:10px}
+    .sms-settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .sms-message-editor{min-height:190px!important;resize:vertical;line-height:1.55}
+    .sms-message-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:9px}.sms-message-tools>small{font-size:.73rem;color:#667085}
+    .sms-inline-preview{margin-top:18px;padding:14px;background:#f8f7fa;border:1px solid #ece8f1;border-radius:12px}
+    .sms-inline-preview-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;font-size:.76rem;color:#475467}.sms-inline-preview-head strong{color:#7041a6;letter-spacing:.04em}
+    .sms-inline-preview-bubble{background:#eae7ef;color:#253044;border-radius:13px 13px 13px 3px;padding:13px 14px;min-height:62px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.82rem;line-height:1.5}
+    .sms-inline-preview>small{display:block;color:#667085;font-size:.7rem;margin-top:9px}
+    .sms-composer-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:18px}.sms-composer-actions .modern-btn{min-height:43px}
+    @media(max-width:900px){.sms-composer-grid{grid-template-columns:1fr}}
+    @media(max-width:560px){.sms-composer-panel{padding:14px}.sms-custom-grid,.sms-settings-grid{grid-template-columns:1fr}.sms-composer-actions{flex-direction:column-reverse}.sms-composer-actions .modern-btn{width:100%;justify-content:center}}
+
+    /* Provider-inspired workspace polish: clear hierarchy, visible actions and responsive controls. */
+    .page-header {
+        background: linear-gradient(120deg, #40215f 0%, #7041a6 62%, #8055b6 100%);
+        border: 0;
+        border-radius: 16px;
+        padding: 26px 28px;
+        margin: 0 0 18px;
+        color: #fff;
+        box-shadow: 0 12px 28px rgba(64, 33, 95, .14);
+    }
+    .page-header h1 { font-family: inherit; font-size: clamp(1.45rem, 2.5vw, 2rem); letter-spacing: -.035em; }
+    .page-header p { max-width: 680px; line-height: 1.55; }
+    .page-header .modern-btn { min-height: 42px; border-radius: 9px; padding: 10px 14px; }
+    .page-header .modern-btn.secondary { background: rgba(255,255,255,.13); color: #fff; border: 1px solid rgba(255,255,255,.22); }
+    .page-header .modern-btn.secondary:hover { background: rgba(255,255,255,.22); }
+    .page-header .modern-btn.primary { background: #fff; color: #57317e; }
+    .page-header .modern-btn.primary:hover { background: #f4eff9; color: #40215f; }
+    .page-header .modern-btn.success { background: #13a56b; color: #fff; }
+    .sms-workspace-top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin: 0 0 14px; }
+    .sms-workspace-top a { text-decoration:none; }
+    .sms-workspace-guide { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:0 0 20px; }
+    .sms-guide-item { display:flex; align-items:flex-start; gap:11px; padding:14px 15px; border:1px solid #e8e4ee; border-radius:12px; background:#fff; }
+    .sms-guide-number { width:28px; height:28px; flex:0 0 28px; border-radius:9px; display:grid; place-items:center; background:#f2ebf8; color:#7041a6; font-weight:800; font-size:.8rem; }
+    .sms-guide-item strong { display:block; color:#253044; font-size:.84rem; margin-bottom:3px; }
+    .sms-guide-item span { display:block; color:#667085; font-size:.76rem; line-height:1.4; }
+    .stat-card,.modern-card { border-radius:14px; border-color:#e7e9ef; box-shadow:0 5px 18px rgba(16,24,40,.035); }
+    .stat-card { padding:18px; }
+    .stat-card:hover { transform:translateY(-1px); box-shadow:0 8px 22px rgba(16,24,40,.07); }
+    .stat-value { font-size:1.8rem; letter-spacing:-.035em; }
+    .stat-label { font-size:.72rem; letter-spacing:.06em; }
+    .modern-card { padding:20px; }
+    .sms-tabs { gap:7px; border:0; padding:5px; background:#f6f4f8; border-radius:11px; width:max-content; max-width:100%; }
+    .sms-tab { border:0; border-radius:8px; padding:10px 15px; min-height:40px; }
+    .sms-tab.active { background:#7041a6; color:#fff; border:0; box-shadow:0 2px 7px rgba(64,33,95,.18); }
+    .modern-table { min-width:780px; }
+    .modern-table th { background:#faf9fc; font-size:.72rem; letter-spacing:.06em; color:#667085; border-bottom:1px solid #e8eaf0; }
+    .modern-table td { font-size:.85rem; }
+    .modern-table tbody tr:hover { background:#fbf9fd; }
+    .status-badge { text-transform:none; letter-spacing:0; padding:6px 10px; }
+    .action-btn { width:36px; height:36px; border:1px solid #ece8f1; background:#fff; }
+    .action-btn:hover { background:#f5effa; }
+    .campaign-composer { border-radius:15px; border-color:#e7e9ef; box-shadow:0 8px 24px rgba(16,24,40,.06); }
+    .campaign-composer-header { background:linear-gradient(120deg,#40215f,#7041a6); }
+    .modern-modal { backdrop-filter:blur(3px); }
+    .modal-content-modern { border:1px solid #e8e4ee; box-shadow:0 24px 70px rgba(16,24,40,.22); }
+    .modal-header-modern { background:linear-gradient(120deg,#40215f,#7041a6); }
+    .form-control { min-height:43px; border-color:#dfe3eb; }
+    .form-control:focus { border-color:#8a64b5; box-shadow:0 0 0 3px rgba(112,65,166,.12); }
+    .modern-btn { min-height:42px; border-radius:9px; }
+    .filter-strip { grid-template-columns:minmax(200px,1.4fr) repeat(3,minmax(130px,1fr)) auto; }
+    @media(max-width:900px){ .sms-workspace-guide{grid-template-columns:1fr;} .filter-strip{grid-template-columns:1fr 1fr;} }
+    @media(max-width:640px){ .page-header{padding:20px;} .page-header > div{align-items:flex-start!important;} .page-header > div > div:last-child{width:100%;} .page-header .modern-btn{flex:1;} .modern-card{padding:14px;} .sms-tabs{width:100%;} .sms-tab{flex:1;} .filter-strip{grid-template-columns:1fr;} }
+
 </style>
 
+<div class="sms-workspace-top"><span class="small text-muted">Messaging workspace · Campaigns, quick messages and delivery monitoring</span><a class="btn btn-sm btn-outline-primary" href="/sms-review"><i class="fas fa-inbox"></i> Review action SMS drafts</a></div>
 <div class="page-header">
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
         <div>
-            <h1><i class="fas fa-sms"></i> SMS Campaigns</h1>
-            <p>Create and manage bulk SMS campaigns for members</p>
+            <h1><i class="fas fa-sms"></i> SMS workspace</h1>
+            <p>Create targeted campaigns, send one-off messages and monitor delivery outcomes. Choose the workflow below to get started.</p>
         </div>
         <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
             <button class="modern-btn primary" onclick="openCreateCampaignForm()">
@@ -683,6 +759,13 @@ $editCampaignToOpenJson = $editCampaignToOpen ? json_encode([
             </a>
         </div>
     </div>
+</div>
+
+<!-- Clear workflow guidance for staff -->
+<div class="sms-workspace-guide" aria-label="Messaging workflow">
+    <div class="sms-guide-item"><b class="sms-guide-number">1</b><div><strong>Campaigns</strong><span>Send planned updates to a selected member audience.</span></div></div>
+    <div class="sms-guide-item"><b class="sms-guide-number">2</b><div><strong>Quick SMS</strong><span>Send and track a one-off message to an individual recipient.</span></div></div>
+    <div class="sms-guide-item"><b class="sms-guide-number">3</b><div><strong>Review action drafts</strong><span>Edit and explicitly approve system-generated messages before sending.</span></div></div>
 </div>
 
 <!-- Statistics -->
@@ -941,114 +1024,78 @@ $editCampaignToOpenJson = $editCampaignToOpen ? json_encode([
     </div>
     <div class="campaign-composer-body">
         <form action="/admin/communications/create-campaign" method="POST" id="createCampaignForm">
-                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token'] ?? ''); ?>">
-                <div class="form-group">
-                    <label for="campaign-title">Campaign Title</label>
-                    <input type="text" class="form-control" id="campaign-title" name="title" required placeholder="e.g., Payment Reminder - January 2026">
-                </div>
-
-                <div class="form-group">
-                    <label for="target-audience">Target Audience</label>
-                    <select class="form-control" id="target-audience" name="target_audience" required>
-                        <option value="">Select audience...</option>
-                        <option value="all_members">All Members</option>
-                        <option value="active">Active Members Only</option>
-                        <option value="inactive">Inactive Members</option>
-                        <option value="grace_period">Grace Period Members</option>
-                        <option value="payment_all">All Payment Groups</option>
-                        <option value="payment_paid_current">Paid</option>
-                        <option value="payment_unpaid_current">Not Paid</option>
-                        <option value="payment_partially_paid">Partially Paid</option>
-                        <option value="payment_in_arrears">In Arrears</option>
-                        <option value="payment_defaulted">Defaulted</option>
-                        <option value="agent_all">All Agents</option>
-                        <option value="agent_active">Active Agents</option>
-                        <option value="agent_inactive">Inactive Agents</option>
-                        <option value="agent_with_members">Agents With Members</option>
-                        <option value="custom">Custom Selection</option>
-                    </select>
-                </div>
-
-                <!-- Custom filters — shown only when "Custom Selection" is chosen -->
-                <div id="custom-filters-panel" style="display:none; background:#F9FAFB; border:1px solid #E5E7EB; border-radius:10px; padding:16px 18px; margin-bottom:16px;">
-                    <p style="font-size:0.82rem; font-weight:600; color:#7F3D9E; margin:0 0 12px;">Custom Filters <span style="font-weight:400; color:#6B7280;">(leave blank to skip a filter)</span></p>
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-                        <div class="form-group" style="margin-bottom:0;">
-                            <label style="font-size:0.82rem;">Membership Status</label>
-                            <select class="form-control form-control-sm" name="filter_status">
-                                <option value="">Any status</option>
-                                <option value="active">Active</option>
-                                <option value="inactive">Inactive</option>
-                                <option value="grace_period">Grace Period</option>
-                                <option value="suspended">Suspended</option>
-                                <option value="defaulted">Defaulted</option>
-                            </select>
-                        </div>
-                        <div class="form-group" style="margin-bottom:0;">
-                            <label style="font-size:0.82rem;">Package Type</label>
-                            <select class="form-control form-control-sm" name="filter_package">
-                                <option value="">Any package</option>
-                                <option value="individual">Individual</option>
-                                <option value="family">Family / Couple</option>
-                                <option value="extended_family_1">Extended Family 1</option>
-                                <option value="extended_family_2">Extended Family 2</option>
-                                <option value="executive">Executive</option>
-                            </select>
-                        </div>
-                        <div class="form-group" style="margin-bottom:0;">
-                            <label style="font-size:0.82rem;">Joined After</label>
-                            <input type="date" class="form-control form-control-sm" name="filter_joined_after">
-                        </div>
-                        <div class="form-group" style="margin-bottom:0;">
-                            <label style="font-size:0.82rem;">Joined Before</label>
-                            <input type="date" class="form-control form-control-sm" name="filter_joined_before">
-                        </div>
+            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token'] ?? ''); ?>">
+            <div class="sms-composer-grid">
+                <section class="sms-composer-panel">
+                    <div class="sms-composer-step"><span>01</span><div><strong>Campaign setup</strong><small>Name the campaign and choose exactly who should receive it.</small></div></div>
+                    <div class="form-group">
+                        <label for="campaign-title">Campaign name</label>
+                        <input type="text" class="form-control" id="campaign-title" name="title" required placeholder="e.g. Monthly contribution reminder">
+                        <small class="sms-field-help">Internal name used to identify this campaign in the activity list.</small>
                     </div>
-                </div>
-
-                <div class="form-group">
-                    <label for="sms-message">SMS Message</label>
-                    <textarea class="form-control" id="sms-message" name="message" required placeholder="Enter your SMS message here..." maxlength="160"></textarea>
-                    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:0.5rem;">
-                        <small style="color:#6b7280;"><span id="char-counter">0</span>/160 characters</small>
-                        <select class="form-control form-control-sm" id="sms-tag-picker" style="max-width:220px;">
-                            <option value="">Insert tag...</option>
+                    <div class="form-group">
+                        <label for="target-audience">Target audience</label>
+                        <select class="form-control" id="target-audience" name="target_audience" required>
+                            <option value="">Select an audience...</option>
+                            <option value="all_members">All Members</option>
+                            <option value="active">Active Members</option>
+                            <option value="inactive">Inactive Members</option>
+                            <option value="grace_period">Grace Period Members</option>
+                            <option value="payment_all">All Payment Groups</option>
+                            <option value="payment_paid_current">Paid</option>
+                            <option value="payment_unpaid_current">Not Paid</option>
+                            <option value="payment_partially_paid">Partially Paid</option>
+                            <option value="payment_in_arrears">In Arrears</option>
+                            <option value="payment_defaulted">Defaulted</option>
+                            <option value="agent_all">All Agents</option>
+                            <option value="agent_active">Active Agents</option>
+                            <option value="agent_inactive">Inactive Agents</option>
+                            <option value="agent_with_members">Agents With Members</option>
+                            <option value="custom">Custom Selection</option>
                         </select>
-                        <small id="sms-tag-help" style="color:#6b7280;">Tags change by audience.</small>
+                        <small class="sms-field-help">Payment audiences use the live Payment Breakdown groups; agent audiences target agents only.</small>
                     </div>
-                </div>
 
-                <div class="form-group">
-                    <label for="priority">Priority</label>
-                    <select class="form-control" id="priority" name="priority">
-                        <option value="normal">Normal</option>
-                        <option value="high">High</option>
-                        <option value="urgent">Urgent</option>
-                    </select>
-                </div>
+                    <div id="custom-filters-panel" class="sms-custom-filters" style="display:none;">
+                        <div class="sms-custom-heading"><strong>Custom filters</strong><span>Leave a field blank to skip that filter.</span></div>
+                        <div class="sms-custom-grid">
+                            <div class="form-group"><label for="filter_status">Membership status</label><select class="form-control form-control-sm" id="filter_status" name="filter_status"><option value="">Any status</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="grace_period">Grace Period</option><option value="suspended">Suspended</option><option value="defaulted">Defaulted</option></select></div>
+                            <div class="form-group"><label for="filter_package">Package type</label><select class="form-control form-control-sm" id="filter_package" name="filter_package"><option value="">Any package</option><option value="individual">Individual</option><option value="family">Family / Couple</option><option value="extended_family_1">Extended Family 1</option><option value="extended_family_2">Extended Family 2</option><option value="executive">Executive</option></select></div>
+                            <div class="form-group"><label for="filter_joined_after">Joined from</label><input type="date" class="form-control form-control-sm" id="filter_joined_after" name="filter_joined_after"></div>
+                            <div class="form-group"><label for="filter_joined_before">Joined to</label><input type="date" class="form-control form-control-sm" id="filter_joined_before" name="filter_joined_before"></div>
+                        </div>
+                    </div>
 
-                <div class="form-group">
-                    <label for="schedule-type">Schedule</label>
-                    <select class="form-control" id="schedule-type" name="schedule_type" required>
-                        <option value="now">Send Immediately</option>
-                        <option value="scheduled">Schedule for Later</option>
-                        <option value="draft">Save as Draft</option>
-                    </select>
-                </div>
+                    <div class="sms-settings-grid">
+                        <div class="form-group"><label for="priority">Priority</label><select class="form-control" id="priority" name="priority"><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></div>
+                        <div class="form-group"><label for="schedule-type">When to send</label><select class="form-control" id="schedule-type" name="schedule_type" required><option value="draft">Save as Draft</option><option value="now">Send Immediately</option><option value="scheduled">Schedule for Later</option></select></div>
+                    </div>
+                    <div class="form-group" id="schedule-datetime-field" style="display:none;"><label for="schedule-datetime">Scheduled date and time</label><input type="datetime-local" class="form-control" id="schedule-datetime" name="scheduled_at"><small class="sms-field-help">Choose a future date and time. Scheduled campaigns are processed by the existing scheduler.</small></div>
+                </section>
 
-                <div class="form-group" id="schedule-datetime-field" style="display: none;">
-                    <label for="schedule-datetime">Schedule Date & Time</label>
-                    <input type="datetime-local" class="form-control" id="schedule-datetime" name="scheduled_at">
-                </div>
-
-                <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2rem;">
-                    <button type="button" class="modern-btn secondary" onclick="resetCreateCampaignForm()">Clear form</button>
-                    <button type="submit" class="modern-btn primary">
-                        <i class="fas fa-save"></i> Create Campaign
-                    </button>
-                </div>
-            </form>
-    </div>
+                <section class="sms-composer-panel sms-message-panel">
+                    <div class="sms-composer-step"><span>02</span><div><strong>Compose and preview</strong><small>Write the message, insert audience-specific tags and check the preview.</small></div></div>
+                    <div class="form-group">
+                        <label for="sms-message">SMS message</label>
+                        <textarea class="form-control sms-message-editor" id="sms-message" name="message" required placeholder="Write a clear message for your selected audience..." maxlength="160"></textarea>
+                        <div class="sms-message-tools">
+                            <small><strong id="char-counter">0</strong> / 160 characters</small>
+                            <select class="form-control form-control-sm" id="sms-tag-picker" aria-label="Insert message placeholder" style="max-width:220px;"><option value="">Insert personalisation tag...</option></select>
+                            <small id="sms-tag-help">Available tags depend on the selected audience.</small>
+                        </div>
+                    </div>
+                    <div class="sms-inline-preview">
+                        <div class="sms-inline-preview-head"><span><i class="fas fa-mobile-alt"></i> Message preview</span><strong><?php echo htmlspecialchars(HOSTPINNACLE_SENDER_ID ?? 'SHENA'); ?></strong></div>
+                        <div class="sms-inline-preview-bubble" id="smsComposerLivePreview" aria-live="polite">Your SMS will appear here as you type.</div>
+                        <small>Final preview and first-recipient details appear before confirmation.</small>
+                    </div>
+                    <div class="sms-composer-actions">
+                        <button type="button" class="modern-btn secondary" onclick="resetCreateCampaignForm()"><i class="fas fa-undo"></i> Clear form</button>
+                        <button type="submit" class="modern-btn primary"><i class="fas fa-eye"></i> Review campaign</button>
+                    </div>
+                </section>
+            </div>
+        </form>   </div>
 </section>
 <div class="modern-modal" id="smsCampaignPreviewModal">
     <div class="modal-content-modern" style="max-width: 860px;">
@@ -1275,6 +1322,7 @@ function resetCreateCampaignForm() {
     const form = document.getElementById('createCampaignForm');
     form?.reset();
     document.getElementById('char-counter').textContent = '0';
+    document.getElementById('sms-message')?.dispatchEvent(new Event('input'));
     document.getElementById('schedule-type')?.dispatchEvent(new Event('change'));
     document.getElementById('target-audience')?.dispatchEvent(new Event('change'));
     document.getElementById('campaign-title')?.focus();
@@ -1322,9 +1370,16 @@ document.addEventListener('keydown', function(e) {
 });
 
 // Character counters
-document.getElementById('sms-message')?.addEventListener('input', function() {
-    document.getElementById('char-counter').textContent = this.value.length;
-});
+function updateSmsComposerPreview() {
+    const message = document.getElementById('sms-message');
+    const counter = document.getElementById('char-counter');
+    const preview = document.getElementById('smsComposerLivePreview');
+    if (!message) return;
+    if (counter) counter.textContent = message.value.length;
+    if (preview) preview.textContent = message.value || 'Your SMS will appear here as you type.';
+}
+document.getElementById('sms-message')?.addEventListener('input', updateSmsComposerPreview);
+updateSmsComposerPreview();
 
 document.getElementById('quick-message')?.addEventListener('input', function() {
     document.getElementById('quick-char-counter').textContent = this.value.length;
@@ -1362,7 +1417,11 @@ function populateSmsTagPicker(pickerId, helpId, audience) {
     if (!picker) return;
 
     const group = smsAudienceTagGroup(audience);
-    const labels = { member: 'Member tags', payment: 'Payment tags', agent: 'Agent tags' };
+    const helpText = {
+        member: 'Personalise the message with member details.',
+        payment: 'Contribution is the full monthly amount. Balance is the amount still outstanding; use Balance for partial-payment or arrears reminders.',
+        agent: 'Personalise the message with agent details.'
+    };
     picker.innerHTML = '<option value="">Insert tag...</option>';
     smsTagGroups[group].forEach(([value, label]) => {
         const option = document.createElement('option');
@@ -1370,7 +1429,7 @@ function populateSmsTagPicker(pickerId, helpId, audience) {
         option.textContent = `${label} ${value}`;
         picker.appendChild(option);
     });
-    if (help) help.textContent = labels[group] + ' shown for this audience.';
+    if (help) help.textContent = helpText[group];
 }
 
 function updateSmsTagPicker() {
@@ -1392,6 +1451,7 @@ function insertSmsTag(tag, textareaId = 'sms-message', counterId = 'char-counter
     textarea.setSelectionRange(start + tag.length, start + tag.length);
     const counter = document.getElementById(counterId);
     if (counter) counter.textContent = textarea.value.length;
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 document.getElementById('sms-tag-picker')?.addEventListener('change', function() {
