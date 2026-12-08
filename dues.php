@@ -43,15 +43,20 @@ try {
     // The live billing service is authoritative; stored members.monthly_contribution is not an eligibility gate.
     $members = $db->fetchAll("SELECT m.*, u.first_name, u.last_name, u.phone FROM members m JOIN users u ON u.id = m.user_id WHERE m.status = 'active' ORDER BY u.first_name, u.last_name, m.member_number");
     foreach ($members as $member) {
-        $payments = $db->fetchAll('SELECT * FROM payments WHERE member_id = :id ORDER BY COALESCE(payment_date, created_at) DESC', ['id' => (int) $member['id']]);
-        $snapshot = $service->buildMonthlyPaymentSnapshot($member, $payments, $asOf);
-        $due = (float) $snapshot['current_balance_due'];
-        if ((float)$snapshot['monthly_contribution'] <= 0 || $due <= 0.005) { continue; }
-        $safe = static function ($value) {
-            $value = (string) $value;
-            return preg_match('/^[\\s]*[=+@-]/u', $value) ? "'" . $value : $value;
-        };
-        fputcsv($out, [$asOf->format('Y-m'), $safe($member['member_number']), $safe(trim($member['first_name'] . ' ' . $member['last_name'])), $safe($member['phone']), number_format((float) $snapshot['monthly_contribution'], 2, '.', ''), number_format((float) $snapshot['paid_amount'], 2, '.', ''), number_format($due, 2, '.', '')]);
+        try {
+            $payments = $db->fetchAll('SELECT * FROM payments WHERE member_id = :id ORDER BY COALESCE(payment_date, created_at) DESC', ['id' => (int) $member['id']]);
+            $snapshot = $service->buildMonthlyPaymentSnapshot($member, $payments, $asOf);
+            $due = (float) $snapshot['current_balance_due'];
+            if ((float)$snapshot['monthly_contribution'] <= 0 || $due <= 0.005) { continue; }
+            $safe = static function ($value) {
+                $value = (string) $value;
+                return preg_match('/^[\\s]*[=+@-]/u', $value) ? "'" . $value : $value;
+            };
+            fputcsv($out, [$asOf->format('Y-m'), $safe($member['member_number']), $safe(trim($member['first_name'] . ' ' . $member['last_name'])), $safe($member['phone']), number_format((float) $snapshot['monthly_contribution'], 2, '.', ''), number_format((float) $snapshot['paid_amount'], 2, '.', ''), number_format($due, 2, '.', '')]);
+        } catch (Throwable $e) {
+            error_log('Shena dues export skipped member #' . (int)($member['id'] ?? 0) . ': ' . $e->getMessage());
+            continue;
+        }
     }
     $connection->rollBack();
     rewind($out);
