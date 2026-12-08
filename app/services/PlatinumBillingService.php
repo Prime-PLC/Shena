@@ -101,7 +101,7 @@ class PlatinumBillingService
             $corporatePackageKeys[(int)$group['id']] = PlatinumPricingService::canonicalPackageKey((string)($group['package_key'] ?? ''));
         }
         $coverages = $this->coveragesForMember($memberId);
-        $platinumDue = $this->platinumDue($coverages);
+        $platinumDue = $this->platinumDue($coverages, $member);
         $basicDue = $this->basicDueAfterPlatinumReplacement($member ?: [], $coverages);
         $remaining = max(0, (float) $payment['amount'] - $basicDue);
         $allocated = 0.0;
@@ -145,6 +145,16 @@ class PlatinumBillingService
 
     private function platinumDue(array $coverages, array $member = [], array $corporatePackageKeys = []): float
     {
+        if (!$corporatePackageKeys && !empty($member['id'])) {
+            $groups = $this->db->fetchAll(
+                "SELECT id, package_key FROM member_corporate_members WHERE member_id = :member_id AND status = 'active'",
+                ['member_id' => (int)$member['id']]
+            );
+            foreach ($groups as $group) {
+                $corporatePackageKeys[(int)$group['id']] = PlatinumPricingService::canonicalPackageKey((string)($group['package_key'] ?? ''));
+            }
+        }
+
         return array_sum(array_map(function ($coverage) use ($member, $corporatePackageKeys) {
             $packageKey = ($coverage['covered_person_type'] ?? '') === 'corporate_member'
                 ? ($corporatePackageKeys[(int)($coverage['covered_person_id'] ?? 0)] ?? '')
