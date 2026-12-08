@@ -60,7 +60,7 @@ class PlatinumBillingService
         }
 
         $principalCoverage = $coverageByGroup['principal:0'] ?? null;
-        $principalAmount = $principalCoverage ? (float)$principalCoverage['monthly_contribution'] : $principalBasic;
+        $principalAmount = $principalCoverage ? $this->coverageMonthlyAmount($principalCoverage) : $principalBasic;
         $principalTier = $principalCoverage ? 'Platinum' : 'Basic';
         $corporateAmount = 0.0;
         $corporateTiers = [];
@@ -70,7 +70,7 @@ class PlatinumBillingService
                 $basicAmount = (float)($corporate['monthly_contribution'] ?? 0);
             }
             $coverage = $coverageByGroup['corporate_member:' . (int)$corporate['id']] ?? null;
-            $corporateAmount += $coverage ? (float)$coverage['monthly_contribution'] : $basicAmount;
+            $corporateAmount += $coverage ? $this->coverageMonthlyAmount($coverage) : $basicAmount;
             $corporateTiers[] = $coverage ? 'Platinum' : 'Basic';
         }
 
@@ -100,7 +100,7 @@ class PlatinumBillingService
         $date = $paidAt ?: date('Y-m-d H:i:s');
 
         foreach ($coverages as $coverage) {
-            $due = (float) $coverage['monthly_contribution'];
+            $due = $this->coverageMonthlyAmount($coverage);
             $amount = min($due, $remaining);
             if ($amount <= 0) continue;
             $existing = $this->db->fetch(
@@ -135,7 +135,25 @@ class PlatinumBillingService
 
     private function platinumDue(array $coverages): float
     {
-        return array_sum(array_map(static fn($coverage) => (float) $coverage['monthly_contribution'], $coverages));
+        return array_sum(array_map(fn($coverage) => $this->coverageMonthlyAmount($coverage), $coverages));
+    }
+
+    /**
+     * Resolve the recurring Platinum charge from the currently assigned package.
+     * The stored amount is retained only for legacy coverages without a resolvable
+     * package key; it must not override the configured rate for current packages.
+     */
+    private function coverageMonthlyAmount(array $coverage): float
+    {
+        $packageKey = PlatinumPricingService::canonicalPackageKey((string)($coverage['package_key'] ?? ''));
+        if ($packageKey !== '') {
+            $configuredAmount = (new PlatinumPricingService())->packageAmount($packageKey);
+            if ($configuredAmount !== null) {
+                return max(0, $configuredAmount);
+            }
+        }
+
+        return max(0, (float)($coverage['monthly_contribution'] ?? 0));
     }
 
     /**
