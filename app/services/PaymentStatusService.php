@@ -228,18 +228,23 @@ class PaymentStatusService
         $rows = [];
 
         foreach ($members as $member) {
-            $payments = $this->paymentsForMember((int)$member['id']);
-            $snapshot = $this->buildMonthlyPaymentSnapshot($member, $payments);
-            if ((float)($snapshot['monthly_contribution'] ?? 0) <= 0) {
-                continue;
-            }
-            $coverage = $this->buildContributionCoverageSnapshot($member, $payments);
-            $row = array_merge($member, $snapshot, $coverage);
+            try {
+                $payments = $this->paymentsForMember((int)$member['id']);
+                $snapshot = $this->buildMonthlyPaymentSnapshot($member, $payments);
+                if ((float)($snapshot['monthly_contribution'] ?? 0) <= 0) {
+                    continue;
+                }
+                $coverage = $this->buildContributionCoverageSnapshot($member, $payments);
+                $row = array_merge($member, $snapshot, $coverage);
 
-            if (!$this->matchesComputedFilters($row, $filters)) {
+                if (!$this->matchesComputedFilters($row, $filters)) {
+                    continue;
+                }
+                $rows[] = $row;
+            } catch (Throwable $e) {
+                error_log('Shena payment status skipped member #' . (int)($member['id'] ?? 0) . ': ' . $e->getMessage());
                 continue;
             }
-            $rows[] = $row;
         }
 
         return array_slice($rows, max(0, $offset), max(1, $limit));
