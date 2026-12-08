@@ -103,6 +103,9 @@ $checks = [
         'MembershipPricingService::resolveSelectedPackageAmount',
         'Platinum replaces the Basic contribution for each selected coverage group.',
         "return \$this->accountSummary(\$member)['total'];",
+        'private function coverageMonthlyAmount(array $coverage): float',
+        "(new PlatinumPricingService())->packageAmount(\$packageKey)",
+        'coverageMonthlyAmount(\$coverage)',
         "registration_selected = 1",
     ],
     'resources/views/admin/register-member.php' => [
