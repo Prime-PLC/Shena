@@ -25,7 +25,7 @@ class PlatinumBillingService
     {
         $coverages = $this->coveragesForMember((int) $member['id']);
         $basicDue = $this->basicDueAfterPlatinumReplacement($member, $coverages);
-        $platinumDue = $this->platinumDue($coverages, $member ?: [], $corporatePackageKeys);
+        $platinumDue = $this->platinumDue($coverages, $member);
         $breakdown = $this->accountBreakdown($member, $coverages);
         return [
             'basic_due' => $basicDue,
