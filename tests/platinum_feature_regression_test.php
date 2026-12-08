@@ -144,6 +144,21 @@ foreach ($checks as $file => $needles) {
     }
 }
 
+$billingSource = file_get_contents($root . '/app/services/PlatinumBillingService.php');
+if (strpos($billingSource, "status = 'pending_approval'") !== false) {
+    fwrite(STDERR, "Pending Platinum coverages must not contribute to recurring monthly billing.\\n");
+    $failed = true;
+}
+$paymentStatusSource = file_get_contents($root . '/app/services/PaymentStatusService.php');
+if (strpos($paymentStatusSource, 'COALESCE(m.monthly_contribution, 0) > 0') !== false) {
+    fwrite(STDERR, "Payment breakdown must not pre-filter accounts using the stored contribution amount.\\n");
+    $failed = true;
+}
+if (strpos($paymentStatusSource, '$amount = $fallback') !== false || strpos($paymentStatusSource, '$fallback = max(0, (float)($member') !== false) {
+    fwrite(STDERR, "Live billing failures must not silently fall back to members.monthly_contribution.\\n");
+    $failed = true;
+}
+
 require_once $root . '/app/services/MembershipPricingService.php';
 foreach ([69 => 'below_70', 70 => 'below_70', 71 => '71_80', 80 => '71_80', 81 => '81_90'] as $age => $band) {
     if (MembershipPricingService::resolveAgeBand($age) !== $band) {

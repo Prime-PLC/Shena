@@ -191,8 +191,7 @@ class PaymentStatusService
         $sql = "SELECT m.*, u.first_name, u.last_name, u.email, u.phone
                 FROM members m
                 JOIN users u ON m.user_id = u.id
-                WHERE m.status = 'active'
-                  AND COALESCE(m.monthly_contribution, 0) > 0";
+                WHERE m.status = 'active'";
         $params = [];
 
         if (!empty($filters['member_id'])) {
@@ -229,15 +228,23 @@ class PaymentStatusService
         $rows = [];
 
         foreach ($members as $member) {
-            $payments = $this->paymentsForMember((int)$member['id']);
-            $snapshot = $this->buildMonthlyPaymentSnapshot($member, $payments);
-            $coverage = $this->buildContributionCoverageSnapshot($member, $payments);
-            $row = array_merge($member, $snapshot, $coverage);
+            try {
+                $payments = $this->paymentsForMember((int)$member['id']);
+                $snapshot = $this->buildMonthlyPaymentSnapshot($member, $payments);
+                if ((float)($snapshot['monthly_contribution'] ?? 0) <= 0) {
+                    continue;
+                }
+                $coverage = $this->buildContributionCoverageSnapshot($member, $payments);
+                $row = array_merge($member, $snapshot, $coverage);
 
-            if (!$this->matchesComputedFilters($row, $filters)) {
+                if (!$this->matchesComputedFilters($row, $filters)) {
+                    continue;
+                }
+                $rows[] = $row;
+            } catch (Throwable $e) {
+                error_log('Shena payment status skipped member #' . (int)($member['id'] ?? 0) . ': ' . $e->getMessage());
                 continue;
             }
-            $rows[] = $row;
         }
 
         return array_slice($rows, max(0, $offset), max(1, $limit));
@@ -444,12 +451,9 @@ class PaymentStatusService
             return $this->liveContributionCache[$memberId];
         }
 
-        $fallback = max(0, (float)($member['monthly_contribution'] ?? 0));
-        try {
-            $amount = max(0, (new PlatinumBillingService())->monthlyAmount($member));
-        } catch (Throwable $e) {
-            $amount = $fallback;
-        }
+        // Do not disguise a failed live account calculation as a valid stored amount.
+        // Callers must surface the failure rather than issue an incorrect dues figure.
+        $amount = max(0, (new PlatinumBillingService())->monthlyAmount($member));
         if ($memberId > 0) {
             $this->liveContributionCache[$memberId] = $amount;
         }
