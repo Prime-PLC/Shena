@@ -25,7 +25,7 @@ class PlatinumBillingService
     {
         $coverages = $this->coveragesForMember((int) $member['id']);
         $basicDue = $this->basicDueAfterPlatinumReplacement($member, $coverages);
-        $platinumDue = $this->platinumDue($coverages);
+        $platinumDue = $this->platinumDue($coverages, $member ?: [], $corporatePackageKeys);
         $breakdown = $this->accountBreakdown($member, $coverages);
         return [
             'basic_due' => $basicDue,
@@ -60,7 +60,7 @@ class PlatinumBillingService
         }
 
         $principalCoverage = $coverageByGroup['principal:0'] ?? null;
-        $principalAmount = $principalCoverage ? $this->coverageMonthlyAmount($principalCoverage) : $principalBasic;
+        $principalAmount = $principalCoverage ? $this->coverageMonthlyAmount($principalCoverage, PlatinumPricingService::resolvePackageKey($member)) : $principalBasic;
         $principalTier = $principalCoverage ? 'Platinum' : 'Basic';
         $corporateAmount = 0.0;
         $corporateTiers = [];
@@ -70,7 +70,7 @@ class PlatinumBillingService
                 $basicAmount = (float)($corporate['monthly_contribution'] ?? 0);
             }
             $coverage = $coverageByGroup['corporate_member:' . (int)$corporate['id']] ?? null;
-            $corporateAmount += $coverage ? $this->coverageMonthlyAmount($coverage) : $basicAmount;
+            $corporateAmount += $coverage ? $this->coverageMonthlyAmount($coverage, PlatinumPricingService::canonicalPackageKey((string)($corporate['package_key'] ?? ''))) : $basicAmount;
             $corporateTiers[] = $coverage ? 'Platinum' : 'Basic';
         }
 
@@ -91,7 +91,15 @@ class PlatinumBillingService
             return ['allocated' => 0.0, 'deficit' => 0.0];
         }
 
-        $member = $this->db->fetch('SELECT id, monthly_contribution FROM members WHERE id = :id', ['id' => $memberId]);
+        $member = $this->db->fetch('SELECT * FROM members WHERE id = :id', ['id' => $memberId]);
+        $corporateGroups = $this->db->fetchAll(
+            "SELECT id, package_key FROM member_corporate_members WHERE member_id = :member_id AND status = 'active'",
+            ['member_id' => $memberId]
+        );
+        $corporatePackageKeys = [];
+        foreach ($corporateGroups as $group) {
+            $corporatePackageKeys[(int)$group['id']] = PlatinumPricingService::canonicalPackageKey((string)($group['package_key'] ?? ''));
+        }
         $coverages = $this->coveragesForMember($memberId);
         $platinumDue = $this->platinumDue($coverages);
         $basicDue = $this->basicDueAfterPlatinumReplacement($member ?: [], $coverages);
@@ -100,7 +108,9 @@ class PlatinumBillingService
         $date = $paidAt ?: date('Y-m-d H:i:s');
 
         foreach ($coverages as $coverage) {
-            $due = $this->coverageMonthlyAmount($coverage);
+            $due = $this->coverageMonthlyAmount($coverage, ($coverage['covered_person_type'] ?? '') === 'corporate_member'
+                ? ($corporatePackageKeys[(int)($coverage['covered_person_id'] ?? 0)] ?? '')
+                : PlatinumPricingService::resolvePackageKey($member ?: []));
             $amount = min($due, $remaining);
             if ($amount <= 0) continue;
             $existing = $this->db->fetch(
@@ -133,19 +143,28 @@ class PlatinumBillingService
         );
     }
 
-    private function platinumDue(array $coverages): float
+    private function platinumDue(array $coverages, array $member = [], array $corporatePackageKeys = []): float
     {
-        return array_sum(array_map(fn($coverage) => $this->coverageMonthlyAmount($coverage), $coverages));
+        return array_sum(array_map(function ($coverage) use ($member, $corporatePackageKeys) {
+            $packageKey = ($coverage['covered_person_type'] ?? '') === 'corporate_member'
+                ? ($corporatePackageKeys[(int)($coverage['covered_person_id'] ?? 0)] ?? '')
+                : PlatinumPricingService::resolvePackageKey($member);
+            return $this->coverageMonthlyAmount($coverage, $packageKey);
+        }, $coverages));
     }
 
     /**
-     * Resolve the recurring Platinum charge from the currently assigned package.
-     * The stored amount is retained only for legacy coverages without a resolvable
-     * package key; it must not override the configured rate for current packages.
+     * Resolve the recurring Platinum charge from its owner's assigned package.
+     * Older coverage rows often have no package_key, so use the principal or
+     * corporate member package record before falling back to the stored amount.
+     * This method is read-only: it never repairs or updates coverage records.
      */
-    private function coverageMonthlyAmount(array $coverage): float
+    private function coverageMonthlyAmount(array $coverage, string $ownerPackageKey): float
     {
         $packageKey = PlatinumPricingService::canonicalPackageKey((string)($coverage['package_key'] ?? ''));
+        if ($packageKey === '') {
+            $packageKey = PlatinumPricingService::canonicalPackageKey($ownerPackageKey);
+        }
         if ($packageKey !== '') {
             $configuredAmount = (new PlatinumPricingService())->packageAmount($packageKey);
             if ($configuredAmount !== null) {
@@ -153,6 +172,8 @@ class PlatinumBillingService
             }
         }
 
+        // Retain legacy billing only when neither the coverage nor its owner
+        // provides a package that can be resolved safely.
         return max(0, (float)($coverage['monthly_contribution'] ?? 0));
     }
 
