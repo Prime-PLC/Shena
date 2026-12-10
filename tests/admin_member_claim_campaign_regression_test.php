@@ -18,6 +18,7 @@ $assertNotContains = function (string $haystack, string $needle, string $message
 
 $router = file_get_contents($root . '/app/core/Router.php');
 $adminController = file_get_contents($root . '/app/controllers/AdminController.php');
+$claimReceiptService = file_get_contents($root . '/app/services/ClaimReceiptService.php');
 $memberModel = file_get_contents($root . '/app/models/Member.php');
 $membersView = file_get_contents($root . '/resources/views/admin/members.php');
 $smsController = file_get_contents($root . '/app/controllers/BulkSmsController.php');
@@ -88,6 +89,12 @@ $assertContains($claimsView, 'adminClaimBeneficiaryId', 'admin claim form should
 $assertContains($claimsView, 'Leave blank when the deceased is the principal member', 'admin claim form should explain when beneficiary may be omitted');
 $assertNotContains($claimsView, 'name="beneficiary_id" required', 'principal-member death claims must not require a beneficiary');
 $assertContains($adminController, "'deceased_type' => 'member'", 'admin principal-member claims should be explicitly recorded as member deaths');
+$assertContains($claimReceiptService, "($case['deceased_type'] ?? 'member') === 'member'", 'principal-member death SMS must use the family-contact path');
+$assertContains($claimReceiptService, 'Never text the deceased principal member', 'principal-member death SMS must not target the deceased member');
+$assertContains($claimReceiptService, 'FROM beneficiaries WHERE member_id = :id AND is_active = 1', 'principal-member death SMS should target active beneficiary contacts');
+$assertContains($claimReceiptService, 'next_of_kin_phone', 'principal-member death SMS should use the registered next-of-kin contact');
+$assertContains($claimReceiptService, 'SHENA is sorry for the loss of', 'beneficiary SMS should use a family-focused message');
+$assertContains($claimReceiptService, 'SHENA extends its condolences following the passing of', 'next-of-kin SMS should use a distinct message');
 $assertContains($adminController, "'deceased_name' => trim((\$member['first_name'] ?? '') . ' ' . (\$member['last_name'] ?? ''))", 'principal-member claim name must come from the selected member record');
 $assertContains($adminController, "'deceased_id_number' => \$this->sanitizeInput(\$member['id_number'] ?? '')", 'principal-member claim ID must come from the selected member record');
 $assertContains($claimsView, 'id="adminClaimDeceasedName" name="deceased_name" required readonly', 'deceased name should be auto-filled and read-only');
