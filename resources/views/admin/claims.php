@@ -898,11 +898,11 @@ $actionNeededCount = count(array_filter($all_claims, fn($c) =>
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label" for="adminClaimBeneficiaryId">Beneficiary</label>
-                            <select class="form-select" id="adminClaimBeneficiaryId" name="beneficiary_id" required disabled>
+                            <label class="form-label" for="adminClaimBeneficiaryId">Beneficiary (optional)</label>
+                            <select class="form-select" id="adminClaimBeneficiaryId" name="beneficiary_id" disabled>
                                 <option value="">Select a member first...</option>
                             </select>
-                            <small class="text-muted">Same requirement used in the member portal.</small>
+                            <small class="text-muted">Leave blank when the deceased is the principal member. Select a beneficiary when applicable.</small>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label" for="adminClaimDateOfDeath">Date of Death</label>
@@ -910,11 +910,12 @@ $actionNeededCount = count(array_filter($all_claims, fn($c) =>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label" for="adminClaimDeceasedName">Deceased Name</label>
-                            <input class="form-control" id="adminClaimDeceasedName" name="deceased_name" required>
+                            <input class="form-control" id="adminClaimDeceasedName" name="deceased_name" required readonly>
+                            <small class="text-muted">Automatically filled from the selected member record.</small>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label" for="adminClaimDeceasedId">Deceased ID Number (optional)</label>
-                            <input class="form-control" id="adminClaimDeceasedId" name="deceased_id_number">
+                            <input class="form-control" id="adminClaimDeceasedId" name="deceased_id_number" readonly>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label" for="adminClaimPlaceOfDeath">Place of Death</label>
@@ -1015,7 +1016,12 @@ document.getElementById('adminClaimMemberSearch')?.addEventListener('input', fun
                 }
                 members.forEach(member => {
                     const label = `${member.member_name || 'Member'} (${member.member_number || 'N/A'} | ID ${member.id_number || 'N/A'} | ${member.phone || 'N/A'})`;
-                    select.innerHTML += `<option value="${member.id}">${label}</option>`;
+                    const option = document.createElement('option');
+                    option.value = member.id;
+                    option.textContent = label;
+                    option.dataset.memberName = member.member_name || '';
+                    option.dataset.memberIdNumber = member.id_number || '';
+                    select.appendChild(option);
                 });
                 document.getElementById('adminClaimBeneficiaryId').innerHTML = '<option value="">Select a member first...</option>';
                 document.getElementById('adminClaimBeneficiaryId').disabled = true;
@@ -1029,6 +1035,10 @@ document.getElementById('adminClaimMemberSearch')?.addEventListener('input', fun
 document.getElementById('adminClaimMemberId')?.addEventListener('change', function() {
     const memberId = this.value;
     const beneficiarySelect = document.getElementById('adminClaimBeneficiaryId');
+
+    const selectedMember = this.options[this.selectedIndex];
+    document.getElementById('adminClaimDeceasedName').value = memberId ? (selectedMember.dataset.memberName || '') : '';
+    document.getElementById('adminClaimDeceasedId').value = memberId ? (selectedMember.dataset.memberIdNumber || '') : '';
 
     if (!memberId) {
         beneficiarySelect.innerHTML = '<option value="">Select a member first...</option>';
