@@ -88,8 +88,8 @@ $assertContains($claimsView, 'adminClaimBeneficiaryId', 'admin claim form should
 $assertContains($claimsView, 'Leave blank when the deceased is the principal member', 'admin claim form should explain when beneficiary may be omitted');
 $assertNotContains($claimsView, 'name="beneficiary_id" required', 'principal-member death claims must not require a beneficiary');
 $assertContains($adminController, "'deceased_type' => 'member'", 'admin principal-member claims should be explicitly recorded as member deaths');
-$assertContains($adminController, "'deceased_name' => trim(($member['first_name'] ?? '') . ' ' . ($member['last_name'] ?? ''))", 'principal-member claim name must come from the selected member record');
-$assertContains($adminController, "'deceased_id_number' => $this->sanitizeInput($member['id_number'] ?? '')", 'principal-member claim ID must come from the selected member record');
+$assertContains($adminController, "'deceased_name' => trim((\$member['first_name'] ?? '') . ' ' . (\$member['last_name'] ?? ''))", 'principal-member claim name must come from the selected member record');
+$assertContains($adminController, "'deceased_id_number' => \$this->sanitizeInput(\$member['id_number'] ?? '')", 'principal-member claim ID must come from the selected member record');
 $assertContains($claimsView, 'id="adminClaimDeceasedName" name="deceased_name" required readonly', 'deceased name should be auto-filled and read-only');
 $assertContains($claimsView, 'id="adminClaimDeceasedId" name="deceased_id_number" readonly', 'deceased ID should be auto-filled and read-only');
 $assertContains($claimsView, 'request_cash_alternative', 'admin claim form should use the same cash alternative field as member portal');
