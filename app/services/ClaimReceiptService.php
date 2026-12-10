@@ -45,6 +45,7 @@ class ClaimReceiptService
                         $nextOfKinName = trim($member['next_of_kin'] ?? '') ?: 'Next of kin';
                         $message = 'Dear ' . $nextOfKinName . ', SHENA extends its condolences following the passing of ' . ($case['deceased_name'] ?? 'the member') . '. We have opened funeral claim #' . $id . '. Kindly contact our team on 0748585067 or 0748585071 so we can coordinate with you on the required documents and arrangements. We will walk with your family through the process.';
                         $ids = array_merge($ids, $queue->queueQuickSms([['phone'=>$nextOfKinPhone]], $message));
+                        $seen[$nextOfKinPhone] = true;
                     }
                     if (!$seen) error_log('Principal-member funeral claim #' . $id . ' has no valid beneficiary or next-of-kin phone; no family SMS sent.');
                 } else {
