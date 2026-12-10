@@ -89,7 +89,7 @@ $assertContains($claimsView, 'adminClaimBeneficiaryId', 'admin claim form should
 $assertContains($claimsView, 'Leave blank when the deceased is the principal member', 'admin claim form should explain when beneficiary may be omitted');
 $assertNotContains($claimsView, 'name="beneficiary_id" required', 'principal-member death claims must not require a beneficiary');
 $assertContains($adminController, "'deceased_type' => 'member'", 'admin principal-member claims should be explicitly recorded as member deaths');
-$assertContains($claimReceiptService, "($case['deceased_type'] ?? 'member') === 'member'", 'principal-member death SMS must use the family-contact path');
+$assertContains($claimReceiptService, "(\$case['deceased_type'] ?? 'member') === 'member'", 'principal-member death SMS must use the family-contact path');
 $assertContains($claimReceiptService, 'Never text the deceased principal member', 'principal-member death SMS must not target the deceased member');
 $assertContains($claimReceiptService, 'FROM beneficiaries WHERE member_id = :id AND is_active = 1', 'principal-member death SMS should target active beneficiary contacts');
 $assertContains($claimReceiptService, 'next_of_kin_phone', 'principal-member death SMS should use the registered next-of-kin contact');
