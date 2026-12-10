@@ -88,6 +88,10 @@ $assertContains($claimsView, 'adminClaimBeneficiaryId', 'admin claim form should
 $assertContains($claimsView, 'Leave blank when the deceased is the principal member', 'admin claim form should explain when beneficiary may be omitted');
 $assertNotContains($claimsView, 'name="beneficiary_id" required', 'principal-member death claims must not require a beneficiary');
 $assertContains($adminController, "'deceased_type' => 'member'", 'admin principal-member claims should be explicitly recorded as member deaths');
+$assertContains($adminController, "'deceased_name' => trim(($member['first_name'] ?? '') . ' ' . ($member['last_name'] ?? ''))", 'principal-member claim name must come from the selected member record');
+$assertContains($adminController, "'deceased_id_number' => $this->sanitizeInput($member['id_number'] ?? '')", 'principal-member claim ID must come from the selected member record');
+$assertContains($claimsView, 'id="adminClaimDeceasedName" name="deceased_name" required readonly', 'deceased name should be auto-filled and read-only');
+$assertContains($claimsView, 'id="adminClaimDeceasedId" name="deceased_id_number" readonly', 'deceased ID should be auto-filled and read-only');
 $assertContains($claimsView, 'request_cash_alternative', 'admin claim form should use the same cash alternative field as member portal');
 $assertContains($claimsView, 'adminClaimCashAlternativeReasonField', 'admin claim form should toggle cash alternative reason');
 $assertContains($claimsView, '/admin/api/members/', 'admin claim form should fetch selected member beneficiaries');
@@ -116,10 +120,11 @@ $valid=['csrf_token'=>'qa','member_id'=>$mid,'beneficiary_id'=>$bid,'deceased_na
 $_POST=$valid;$c->submitClaimForMember();
 check(!isset($_SESSION['claim_form_error']) && isset($_SESSION['success']),'Funeral claim saved with no ID and zero days');
 check((int)$db->fetch('SELECT COUNT(*) AS n FROM claims WHERE member_id=:id',['id'=>$mid])['n']===1,'Saved funeral claim exists');
-$_POST=array_replace($valid,['beneficiary_id'=>'','deceased_name'=>'Synthetic Claim Member']);
+$_POST=array_replace($valid,['beneficiary_id'=>'','deceased_name'=>'Incorrect Posted Name','deceased_id_number'=>'Incorrect Posted ID']);
 $c->submitClaimForMember();
-$principalClaim=$db->fetch('SELECT beneficiary_id,deceased_type FROM claims WHERE member_id=:id ORDER BY id DESC LIMIT 1',['id'=>$mid]);
+$principalClaim=$db->fetch('SELECT beneficiary_id,deceased_type,deceased_name,deceased_id_number FROM claims WHERE member_id=:id ORDER BY id DESC LIMIT 1',['id'=>$mid]);
 check(!isset($_SESSION['claim_form_error']) && $principalClaim && $principalClaim['beneficiary_id']===null && $principalClaim['deceased_type']==='member','Principal-member death claim saves without a beneficiary');
+check($principalClaim['deceased_name']==='Synthetic Claim QA','Principal-member claim name is taken from the registered member, not posted input');
 $_POST=array_replace($valid,['mortuary_days_count'=>'15']);$c->submitClaimForMember();
 check(str_contains($_SESSION['claim_form_error']??'','0 to 14') && $_SESSION['claim_form']['deceased_name']==='Synthetic Child','Invalid days retain entries with specific error');
 $_POST=['csrf_token'=>'qa','member_id'=>$mid,'platinum_coverage_id'=>$cid,'patient_name'=>'Synthetic Child','facility_name'=>'Test hospital','facility_location'=>'Test town','requested_days'=>'2','admission_date'=>date('Y-m-d'),'override_eligibility'=>'1','override_reason'=>'Local verification'];$hospital=$_POST;
