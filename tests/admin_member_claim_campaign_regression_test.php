@@ -112,7 +112,8 @@ function check($ok,$message){if(!$ok)throw new RuntimeException($message);echo "
 $db=Database::getInstance();$pdo=$db->getConnection();$pdo->beginTransaction();
 try {
 $uid=(int)$db->insert('users',['first_name'=>'Synthetic','last_name'=>'Claim QA','email'=>null,'phone'=>'','password'=>'unused','role'=>'member']);
-$mid=(int)$db->insert('members',['user_id'=>$uid,'member_number'=>'QA'.bin2hex(random_bytes(5)),'id_number'=>'QA'.bin2hex(random_bytes(5)),'status'=>'active','package'=>'individual','package_key'=>'individual_below_70','gender'=>'male']);
+$memberIdNumber='QA'.bin2hex(random_bytes(5));
+$mid=(int)$db->insert('members',['user_id'=>$uid,'member_number'=>'QA'.bin2hex(random_bytes(5)),'id_number'=>$memberIdNumber,'status'=>'active','package'=>'individual','package_key'=>'individual_below_70','gender'=>'male']);
 $bid=(int)$db->insert('beneficiaries',['member_id'=>$mid,'full_name'=>'Synthetic Child','relationship'=>'child','is_active'=>1]);
 $cid=(int)$db->insert('platinum_coverages',['member_id'=>$mid,'covered_person_type'=>'principal','status'=>'active','monthly_contribution'=>300,'maturity_date'=>'2020-01-01']);
 $_SESSION=['user_id'=>$uid,'user_role'=>'manager','csrf_token'=>'qa'];$_SERVER['REQUEST_METHOD']='POST';$c=new ClaimTestController();
@@ -125,6 +126,7 @@ $c->submitClaimForMember();
 $principalClaim=$db->fetch('SELECT beneficiary_id,deceased_type,deceased_name,deceased_id_number FROM claims WHERE member_id=:id ORDER BY id DESC LIMIT 1',['id'=>$mid]);
 check(!isset($_SESSION['claim_form_error']) && $principalClaim && $principalClaim['beneficiary_id']===null && $principalClaim['deceased_type']==='member','Principal-member death claim saves without a beneficiary');
 check($principalClaim['deceased_name']==='Synthetic Claim QA','Principal-member claim name is taken from the registered member, not posted input');
+check($principalClaim['deceased_id_number']===$memberIdNumber,'Principal-member claim ID is taken from the registered member, not posted input');
 $_POST=array_replace($valid,['mortuary_days_count'=>'15']);$c->submitClaimForMember();
 check(str_contains($_SESSION['claim_form_error']??'','0 to 14') && $_SESSION['claim_form']['deceased_name']==='Synthetic Child','Invalid days retain entries with specific error');
 $_POST=['csrf_token'=>'qa','member_id'=>$mid,'platinum_coverage_id'=>$cid,'patient_name'=>'Synthetic Child','facility_name'=>'Test hospital','facility_location'=>'Test town','requested_days'=>'2','admission_date'=>date('Y-m-d'),'override_eligibility'=>'1','override_reason'=>'Local verification'];$hospital=$_POST;
