@@ -898,11 +898,11 @@ $actionNeededCount = count(array_filter($all_claims, fn($c) =>
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label" for="adminClaimBeneficiaryId">Beneficiary</label>
-                            <select class="form-select" id="adminClaimBeneficiaryId" name="beneficiary_id" required disabled>
+                            <label class="form-label" for="adminClaimBeneficiaryId">Beneficiary (optional)</label>
+                            <select class="form-select" id="adminClaimBeneficiaryId" name="beneficiary_id" disabled>
                                 <option value="">Select a member first...</option>
                             </select>
-                            <small class="text-muted">Same requirement used in the member portal.</small>
+                            <small class="text-muted">Leave blank when the deceased is the principal member. Select a beneficiary when applicable.</small>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label" for="adminClaimDateOfDeath">Date of Death</label>
