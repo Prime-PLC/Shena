@@ -2158,9 +2158,10 @@ class AdminController extends BaseController
             $claimData = [
                 'member_id' => $memberId,
                 'admin_created' => 1,
-                'beneficiary_id' => (int)($_POST['beneficiary_id'] ?? 0),
-                'deceased_name' => $this->sanitizeInput($_POST['deceased_name'] ?? ''),
-                'deceased_id_number' => $this->sanitizeInput($_POST['deceased_id_number'] ?? ''),
+                'beneficiary_id' => ((int)($_POST['beneficiary_id'] ?? 0)) > 0 ? (int)$_POST['beneficiary_id'] : null,
+                'deceased_type' => 'member',
+                'deceased_name' => trim(($member['first_name'] ?? '') . ' ' . ($member['last_name'] ?? '')),
+                'deceased_id_number' => $this->sanitizeInput($member['id_number'] ?? ''),
                 'date_of_birth' => ($_POST['date_of_birth'] ?? '') ?: null,
                 'date_of_death' => $_POST['date_of_death'] ?? '',
                 'place_of_death' => $this->sanitizeInput($_POST['place_of_death'] ?? ''),
@@ -2173,7 +2174,7 @@ class AdminController extends BaseController
                 'notes' => $this->sanitizeInput($_POST['notes'] ?? ''),
             ];
 
-            foreach (['beneficiary_id', 'deceased_name', 'date_of_death', 'place_of_death', 'cause_of_death', 'mortuary_name'] as $field) {
+            foreach (['deceased_name', 'date_of_death', 'place_of_death', 'cause_of_death', 'mortuary_name'] as $field) {
                 if (empty($claimData[$field])) {
                     throw new InvalidArgumentException('Please enter ' . str_replace('_', ' ', $field) . '.');
                 }
@@ -2186,8 +2187,10 @@ class AdminController extends BaseController
             $death = DateTimeImmutable::createFromFormat('!Y-m-d', $claimData['date_of_death']);
             if (!$death || $death->format('Y-m-d') !== $claimData['date_of_death'] || $death > new DateTimeImmutable('today')) throw new InvalidArgumentException('Enter a valid date of death that is not in the future.');
             if (!is_numeric($_POST['mortuary_bill_amount'] ?? '') || $claimData['mortuary_bill_amount'] < 0) throw new InvalidArgumentException('Mortuary bill amount must be zero or more.');
-            $beneficiary = $this->db->fetch('SELECT id FROM beneficiaries WHERE id=:id AND member_id=:member_id AND is_active=1', ['id'=>$claimData['beneficiary_id'], 'member_id'=>$memberId]);
-            if (!$beneficiary) throw new InvalidArgumentException('Select an active beneficiary belonging to this member.');
+            if ($claimData['beneficiary_id'] !== null) {
+                $beneficiary = $this->db->fetch('SELECT id FROM beneficiaries WHERE id=:id AND member_id=:member_id AND is_active=1', ['id'=>$claimData['beneficiary_id'], 'member_id'=>$memberId]);
+                if (!$beneficiary) throw new InvalidArgumentException('Select an active beneficiary belonging to this member.');
+            }
             $claimId = $this->claimModel->submitClaim($claimData);
             unset($_SESSION['claim_form'], $_SESSION['claim_form_error']);
             (new ClaimReceiptService())->notify('funeral', (int)$claimId);

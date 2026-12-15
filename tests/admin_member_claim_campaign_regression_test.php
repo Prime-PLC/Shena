@@ -18,6 +18,7 @@ $assertNotContains = function (string $haystack, string $needle, string $message
 
 $router = file_get_contents($root . '/app/core/Router.php');
 $adminController = file_get_contents($root . '/app/controllers/AdminController.php');
+$claimReceiptService = file_get_contents($root . '/app/services/ClaimReceiptService.php');
 $memberModel = file_get_contents($root . '/app/models/Member.php');
 $membersView = file_get_contents($root . '/resources/views/admin/members.php');
 $smsController = file_get_contents($root . '/app/controllers/BulkSmsController.php');
@@ -85,6 +86,19 @@ $claimsView = file_get_contents($root . '/resources/views/admin/claims.php');
 $apiController = file_get_contents($root . '/app/controllers/AdminApiController.php');
 $assertContains($claimsView, 'enctype="multipart/form-data"', 'admin claim form should accept the same claim documents as member portal');
 $assertContains($claimsView, 'adminClaimBeneficiaryId', 'admin claim form should include beneficiary selection');
+$assertContains($claimsView, 'Leave blank when the deceased is the principal member', 'admin claim form should explain when beneficiary may be omitted');
+$assertNotContains($claimsView, 'name="beneficiary_id" required', 'principal-member death claims must not require a beneficiary');
+$assertContains($adminController, "'deceased_type' => 'member'", 'admin principal-member claims should be explicitly recorded as member deaths');
+$assertContains($claimReceiptService, "(\$case['deceased_type'] ?? 'member') === 'member'", 'principal-member death SMS must use the family-contact path');
+$assertContains($claimReceiptService, 'Never text the deceased principal member', 'principal-member death SMS must not target the deceased member');
+$assertContains($claimReceiptService, 'FROM beneficiaries WHERE member_id = :id AND is_active = 1', 'principal-member death SMS should target active beneficiary contacts');
+$assertContains($claimReceiptService, 'next_of_kin_phone', 'principal-member death SMS should use the registered next-of-kin contact');
+$assertContains($claimReceiptService, 'SHENA is sorry for the loss of', 'beneficiary SMS should use a family-focused message');
+$assertContains($claimReceiptService, 'SHENA extends its condolences following the passing of', 'next-of-kin SMS should use a distinct message');
+$assertContains($adminController, "'deceased_name' => trim((\$member['first_name'] ?? '') . ' ' . (\$member['last_name'] ?? ''))", 'principal-member claim name must come from the selected member record');
+$assertContains($adminController, "'deceased_id_number' => \$this->sanitizeInput(\$member['id_number'] ?? '')", 'principal-member claim ID must come from the selected member record');
+$assertContains($claimsView, 'id="adminClaimDeceasedName" name="deceased_name" required readonly', 'deceased name should be auto-filled and read-only');
+$assertContains($claimsView, 'id="adminClaimDeceasedId" name="deceased_id_number" readonly', 'deceased ID should be auto-filled and read-only');
 $assertContains($claimsView, 'request_cash_alternative', 'admin claim form should use the same cash alternative field as member portal');
 $assertContains($claimsView, 'adminClaimCashAlternativeReasonField', 'admin claim form should toggle cash alternative reason');
 $assertContains($claimsView, '/admin/api/members/', 'admin claim form should fetch selected member beneficiaries');
@@ -105,7 +119,8 @@ function check($ok,$message){if(!$ok)throw new RuntimeException($message);echo "
 $db=Database::getInstance();$pdo=$db->getConnection();$pdo->beginTransaction();
 try {
 $uid=(int)$db->insert('users',['first_name'=>'Synthetic','last_name'=>'Claim QA','email'=>null,'phone'=>'','password'=>'unused','role'=>'member']);
-$mid=(int)$db->insert('members',['user_id'=>$uid,'member_number'=>'QA'.bin2hex(random_bytes(5)),'id_number'=>'QA'.bin2hex(random_bytes(5)),'status'=>'active','package'=>'individual','package_key'=>'individual_below_70','gender'=>'male']);
+$memberIdNumber='QA'.bin2hex(random_bytes(5));
+$mid=(int)$db->insert('members',['user_id'=>$uid,'member_number'=>'QA'.bin2hex(random_bytes(5)),'id_number'=>$memberIdNumber,'status'=>'active','package'=>'individual','package_key'=>'individual_below_70','gender'=>'male']);
 $bid=(int)$db->insert('beneficiaries',['member_id'=>$mid,'full_name'=>'Synthetic Child','relationship'=>'child','is_active'=>1]);
 $cid=(int)$db->insert('platinum_coverages',['member_id'=>$mid,'covered_person_type'=>'principal','status'=>'active','monthly_contribution'=>300,'maturity_date'=>'2020-01-01']);
 $_SESSION=['user_id'=>$uid,'user_role'=>'manager','csrf_token'=>'qa'];$_SERVER['REQUEST_METHOD']='POST';$c=new ClaimTestController();
@@ -113,6 +128,12 @@ $valid=['csrf_token'=>'qa','member_id'=>$mid,'beneficiary_id'=>$bid,'deceased_na
 $_POST=$valid;$c->submitClaimForMember();
 check(!isset($_SESSION['claim_form_error']) && isset($_SESSION['success']),'Funeral claim saved with no ID and zero days');
 check((int)$db->fetch('SELECT COUNT(*) AS n FROM claims WHERE member_id=:id',['id'=>$mid])['n']===1,'Saved funeral claim exists');
+$_POST=array_replace($valid,['beneficiary_id'=>'','deceased_name'=>'Incorrect Posted Name','deceased_id_number'=>'Incorrect Posted ID']);
+$c->submitClaimForMember();
+$principalClaim=$db->fetch('SELECT beneficiary_id,deceased_type,deceased_name,deceased_id_number FROM claims WHERE member_id=:id ORDER BY id DESC LIMIT 1',['id'=>$mid]);
+check(!isset($_SESSION['claim_form_error']) && $principalClaim && $principalClaim['beneficiary_id']===null && $principalClaim['deceased_type']==='member','Principal-member death claim saves without a beneficiary');
+check($principalClaim['deceased_name']==='Synthetic Claim QA','Principal-member claim name is taken from the registered member, not posted input');
+check($principalClaim['deceased_id_number']===$memberIdNumber,'Principal-member claim ID is taken from the registered member, not posted input');
 $_POST=array_replace($valid,['mortuary_days_count'=>'15']);$c->submitClaimForMember();
 check(str_contains($_SESSION['claim_form_error']??'','0 to 14') && $_SESSION['claim_form']['deceased_name']==='Synthetic Child','Invalid days retain entries with specific error');
 $_POST=['csrf_token'=>'qa','member_id'=>$mid,'platinum_coverage_id'=>$cid,'patient_name'=>'Synthetic Child','facility_name'=>'Test hospital','facility_location'=>'Test town','requested_days'=>'2','admission_date'=>date('Y-m-d'),'override_eligibility'=>'1','override_reason'=>'Local verification'];$hospital=$_POST;
