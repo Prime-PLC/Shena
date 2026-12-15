@@ -1,7 +1,7 @@
 ---
 deployment:
   tasks:
-    - export DEPLOYPATH=/home3/peepalmt/shenacompanion.co.ke/
+    - export DEPLOYPATH=/home3/peepalmt/shena-test/
     - /bin/cp -R ./app $DEPLOYPATH
     - /bin/cp -R ./config $DEPLOYPATH
     - /bin/cp -R ./database $DEPLOYPATH
