@@ -910,12 +910,12 @@ $actionNeededCount = count(array_filter($all_claims, fn($c) =>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label" for="adminClaimDeceasedName">Deceased Name</label>
-                            <input class="form-control" id="adminClaimDeceasedName" name="deceased_name" required readonly>
-                            <small class="text-muted">Autofilled from the member or selected dependant. Dependant details can be corrected.</small>
+                            <input class="form-control" id="adminClaimDeceasedName" name="deceased_name" required>
+                            <small class="text-muted">Autofilled from the member or selected dependant. You can correct the deceased details.</small>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label" for="adminClaimDeceasedId">Deceased ID Number (optional)</label>
-                            <input class="form-control" id="adminClaimDeceasedId" name="deceased_id_number" readonly>
+                            <input class="form-control" id="adminClaimDeceasedId" name="deceased_id_number">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label" for="adminClaimPlaceOfDeath">Place of Death</label>
@@ -1039,8 +1039,8 @@ document.getElementById('adminClaimMemberId')?.addEventListener('change', functi
     const selectedMember = this.options[this.selectedIndex];
     beneficiarySelect.replaceChildren(new Option('Select beneficiary...', ''));
     beneficiarySelect.disabled = true;
-    document.getElementById('adminClaimDeceasedName').readOnly = true;
-    document.getElementById('adminClaimDeceasedId').readOnly = true;
+    document.getElementById('adminClaimDeceasedName').readOnly = false;
+    document.getElementById('adminClaimDeceasedId').readOnly = false;
     document.getElementById('adminClaimDeceasedName').value = memberId ? (selectedMember.dataset.memberName || '') : '';
     document.getElementById('adminClaimDeceasedId').value = memberId ? (selectedMember.dataset.memberIdNumber || '') : '';
 
@@ -1084,8 +1084,8 @@ document.getElementById('adminClaimBeneficiaryId')?.addEventListener('change', f
     const name = document.getElementById('adminClaimDeceasedName');
     const id = document.getElementById('adminClaimDeceasedId');
     const isDependent = Boolean(this.value);
-    name.readOnly = !isDependent;
-    id.readOnly = !isDependent;
+    name.readOnly = false;
+    id.readOnly = false;
     name.value = isDependent ? (selected.dataset.name || '') : (selectedMember?.dataset.memberName || '');
     id.value = isDependent ? (selected.dataset.idNumber || '') : (selectedMember?.dataset.memberIdNumber || '');
 });
