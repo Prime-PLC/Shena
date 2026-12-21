@@ -898,6 +898,13 @@ $actionNeededCount = count(array_filter($all_claims, fn($c) =>
                             </select>
                         </div>
                         <div class="col-md-6">
+                            <label class="form-label" for="adminClaimDeceasedType">Deceased Type</label>
+                            <select class="form-select" id="adminClaimDeceasedType" name="deceased_type" required>
+                                <option value="member">Principal member</option>
+                                <option value="dependent">Dependant</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
                             <label class="form-label" for="adminClaimBeneficiaryId">Beneficiary (optional)</label>
                             <select class="form-select" id="adminClaimBeneficiaryId" name="beneficiary_id" disabled>
                                 <option value="">Select a member first...</option>
@@ -1037,6 +1044,7 @@ document.getElementById('adminClaimMemberId')?.addEventListener('change', functi
     const beneficiarySelect = document.getElementById('adminClaimBeneficiaryId');
 
     const selectedMember = this.options[this.selectedIndex];
+    document.getElementById('adminClaimDeceasedType').value = 'member';
     beneficiarySelect.replaceChildren(new Option('Select beneficiary...', ''));
     beneficiarySelect.disabled = true;
     document.getElementById('adminClaimDeceasedName').readOnly = false;
@@ -1077,6 +1085,17 @@ document.getElementById('adminClaimMemberId')?.addEventListener('change', functi
         });
 });
 
+document.getElementById('adminClaimDeceasedType')?.addEventListener('change', function() {
+    const beneficiary = document.getElementById('adminClaimBeneficiaryId');
+    if (this.value === 'member') {
+        beneficiary.value = '';
+        beneficiary.dispatchEvent(new Event('change'));
+    } else if (!beneficiary.value) {
+        document.getElementById('adminClaimDeceasedName').value = '';
+        document.getElementById('adminClaimDeceasedId').value = '';
+    }
+});
+
 document.getElementById('adminClaimBeneficiaryId')?.addEventListener('change', function() {
     const member = document.getElementById('adminClaimMemberId');
     const selectedMember = member.options[member.selectedIndex];
@@ -1084,6 +1103,7 @@ document.getElementById('adminClaimBeneficiaryId')?.addEventListener('change', f
     const name = document.getElementById('adminClaimDeceasedName');
     const id = document.getElementById('adminClaimDeceasedId');
     const isDependent = Boolean(this.value);
+    document.getElementById('adminClaimDeceasedType').value = isDependent ? 'dependent' : 'member';
     name.readOnly = false;
     id.readOnly = false;
     name.value = isDependent ? (selected.dataset.name || '') : (selectedMember?.dataset.memberName || '');
