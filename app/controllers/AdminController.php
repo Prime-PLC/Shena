@@ -2155,7 +2155,14 @@ class AdminController extends BaseController
                 throw new InvalidArgumentException('Cash alternative reason must be at least 50 characters.');
             }
 
+            $deceasedType = $_POST['deceased_type'] ?? 'member';
+            if (!in_array($deceasedType, ['member', 'dependent'], true)) {
+                throw new InvalidArgumentException('Select a valid deceased type.');
+            }
             $beneficiaryId = (int)($_POST['beneficiary_id'] ?? 0);
+            if ($deceasedType === 'member' && $beneficiaryId > 0) {
+                throw new InvalidArgumentException('A deceased beneficiary requires dependant type.');
+            }
             $beneficiary = null;
             if ($beneficiaryId > 0) {
                 $beneficiary = $this->db->fetch('SELECT id, full_name, id_number FROM beneficiaries WHERE id=:id AND member_id=:member_id AND is_active=1', ['id'=>$beneficiaryId, 'member_id'=>$memberId]);
@@ -2165,9 +2172,9 @@ class AdminController extends BaseController
                 'member_id' => $memberId,
                 'admin_created' => 1,
                 'beneficiary_id' => ((int)($_POST['beneficiary_id'] ?? 0)) > 0 ? (int)$_POST['beneficiary_id'] : null,
-                'deceased_type' => $beneficiary ? 'dependent' : 'member',
-                'deceased_name' => $beneficiary ? $this->sanitizeInput($_POST['deceased_name'] ?? '') : trim(($member['first_name'] ?? '') . ' ' . ($member['last_name'] ?? '')),
-                'deceased_id_number' => $this->sanitizeInput($beneficiary ? ($_POST['deceased_id_number'] ?? '') : ($member['id_number'] ?? '')),
+                'deceased_type' => $deceasedType,
+                'deceased_name' => $this->sanitizeInput($_POST['deceased_name'] ?? ''),
+                'deceased_id_number' => $this->sanitizeInput($_POST['deceased_id_number'] ?? ''),
                 'date_of_birth' => ($_POST['date_of_birth'] ?? '') ?: null,
                 'date_of_death' => $_POST['date_of_death'] ?? '',
                 'place_of_death' => $this->sanitizeInput($_POST['place_of_death'] ?? ''),
