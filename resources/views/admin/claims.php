@@ -902,7 +902,7 @@ $actionNeededCount = count(array_filter($all_claims, fn($c) =>
                             <select class="form-select" id="adminClaimBeneficiaryId" name="beneficiary_id" disabled>
                                 <option value="">Select a member first...</option>
                             </select>
-                            <small class="text-muted">Leave blank when the deceased is the principal member. Select a beneficiary when applicable.</small>
+                            <small class="text-muted">Leave blank for a principal-member death, or select the deceased dependant.</small>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label" for="adminClaimDateOfDeath">Date of Death</label>
@@ -911,7 +911,7 @@ $actionNeededCount = count(array_filter($all_claims, fn($c) =>
                         <div class="col-md-6">
                             <label class="form-label" for="adminClaimDeceasedName">Deceased Name</label>
                             <input class="form-control" id="adminClaimDeceasedName" name="deceased_name" required readonly>
-                            <small class="text-muted">Automatically filled from the selected member record.</small>
+                            <small class="text-muted">Autofilled from the member or selected dependant. Dependant details can be corrected.</small>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label" for="adminClaimDeceasedId">Deceased ID Number (optional)</label>
@@ -1037,6 +1037,10 @@ document.getElementById('adminClaimMemberId')?.addEventListener('change', functi
     const beneficiarySelect = document.getElementById('adminClaimBeneficiaryId');
 
     const selectedMember = this.options[this.selectedIndex];
+    beneficiarySelect.replaceChildren(new Option('Select beneficiary...', ''));
+    beneficiarySelect.disabled = true;
+    document.getElementById('adminClaimDeceasedName').readOnly = true;
+    document.getElementById('adminClaimDeceasedId').readOnly = true;
     document.getElementById('adminClaimDeceasedName').value = memberId ? (selectedMember.dataset.memberName || '') : '';
     document.getElementById('adminClaimDeceasedId').value = memberId ? (selectedMember.dataset.memberIdNumber || '') : '';
 
@@ -1060,14 +1064,30 @@ document.getElementById('adminClaimMemberId')?.addEventListener('change', functi
 
             beneficiaries.forEach(beneficiary => {
                 const label = `${beneficiary.full_name || 'Beneficiary'} (${beneficiary.relationship || 'Relationship not set'})`;
-                beneficiarySelect.innerHTML += `<option value="${beneficiary.id}">${label}</option>`;
+                const option = new Option(label, beneficiary.id);
+                option.dataset.name = beneficiary.full_name || '';
+                option.dataset.idNumber = beneficiary.id_number || '';
+                beneficiarySelect.appendChild(option);
             });
             beneficiarySelect.disabled = false;
-            if (beneficiarySelect.dataset.restoreValue) { beneficiarySelect.value = beneficiarySelect.dataset.restoreValue; delete beneficiarySelect.dataset.restoreValue; }
+            if (beneficiarySelect.dataset.restoreValue) { beneficiarySelect.value = beneficiarySelect.dataset.restoreValue; delete beneficiarySelect.dataset.restoreValue; beneficiarySelect.dispatchEvent(new Event('change')); }
         })
         .catch(() => {
             beneficiarySelect.innerHTML = '<option value="">Failed to load beneficiaries</option>';
         });
+});
+
+document.getElementById('adminClaimBeneficiaryId')?.addEventListener('change', function() {
+    const member = document.getElementById('adminClaimMemberId');
+    const selectedMember = member.options[member.selectedIndex];
+    const selected = this.options[this.selectedIndex];
+    const name = document.getElementById('adminClaimDeceasedName');
+    const id = document.getElementById('adminClaimDeceasedId');
+    const isDependent = Boolean(this.value);
+    name.readOnly = !isDependent;
+    id.readOnly = !isDependent;
+    name.value = isDependent ? (selected.dataset.name || '') : (selectedMember?.dataset.memberName || '');
+    id.value = isDependent ? (selected.dataset.idNumber || '') : (selectedMember?.dataset.memberIdNumber || '');
 });
 
 document.getElementById('adminRequestCashAlternative')?.addEventListener('change', function() {
