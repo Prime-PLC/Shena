@@ -1,7 +1,7 @@
 ---
 deployment:
   tasks:
-    - export DEPLOYPATH=/home3/peepalmt/shenacompanion.co.ke/
+    - BRANCH=$(/usr/bin/git rev-parse --abbrev-ref HEAD); if [ "$BRANCH" = "main" ]; then export DEPLOYPATH=/home3/peepalmt/shenacompanion.co.ke/; elif [ "$BRANCH" = "staging" ]; then export DEPLOYPATH=/home3/peepalmt/shena-test/; else echo "Refusing deployment from unsupported branch: $BRANCH"; exit 1; fi
     - /bin/cp -R ./app $DEPLOYPATH
     - /bin/cp -R ./config $DEPLOYPATH
     - /bin/cp -R ./database $DEPLOYPATH
