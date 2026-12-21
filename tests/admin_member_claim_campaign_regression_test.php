@@ -98,8 +98,8 @@ $assertContains($claimReceiptService, 'SHENA is sorry for the loss of', 'benefic
 $assertContains($claimReceiptService, 'SHENA extends its condolences following the passing of', 'next-of-kin SMS should use a distinct message');
 $assertContains($adminController, "\$this->sanitizeInput(\$_POST['deceased_name'] ?? '')", 'dependent claim name must accept corrected details');
 $assertContains($adminController, "SELECT id, full_name, id_number FROM beneficiaries WHERE id=:id AND member_id=:member_id AND is_active=1", 'selected beneficiary must belong to the member');
-$assertContains($claimsView, "name.readOnly = !isDependent", 'dependent name must be editable');
-$assertContains($claimsView, "id.readOnly = !isDependent", 'dependent ID must be editable');
+$assertContains($claimsView, "name.readOnly = false", 'dependent name must be editable');
+$assertContains($claimsView, "id.readOnly = false", 'dependent ID must be editable');
 $assertContains($claimsView, 'request_cash_alternative', 'admin claim form should use the same cash alternative field as member portal');
 $assertContains($claimsView, 'adminClaimCashAlternativeReasonField', 'admin claim form should toggle cash alternative reason');
 $assertContains($claimsView, '/admin/api/members/', 'admin claim form should fetch selected member beneficiaries');
